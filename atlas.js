@@ -1,8 +1,6 @@
 import * as T from 'three'
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-const $=s=>document.querySelector(s),canvas=$('canvas'),r=new T.WebGLRenderer({canvas,alpha:true,antialias:true}),scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,350),orbit=new OrbitControls(cam,canvas)
-orbit.enablePan=false;orbit.minZoom=.75;orbit.maxZoom=5;orbit.maxPolarAngle=1.63;orbit.minPolarAngle=.14
+const $=s=>document.querySelector(s),canvas=$('#world'),r=new T.WebGLRenderer({canvas,antialias:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(70,1,.4,550)
 const white=0xfff9eb,red=0xd32326,dark=0x203944,parts=[]
 function add(g,c,x,y,z,a=0){
  g.rotateY(a);g.translate(x,y,z)
@@ -33,59 +31,162 @@ for(let y of [33.48,33.84,34.23,36.44])add(new T.TorusGeometry(y>35?2.33:3.6,.04
 add(new T.SphereGeometry(2.39,40,12,0,Math.PI*2,0,Math.PI/2).scale(1,.65,1),white,0,38.32,0)
 cyl(39.8,.44,.55,.39,dark);cyl(40.24,.76,.07,.055,dark)
 let seed=34;const random=()=>((seed=seed*16807%2147483647)/2147483647)
-cyl(-4.8,1,17,17,0x398e98);cyl(-3.8,.17,17,17,0x69bec0)
-cyl(-3.63,3.45,12.7,11,0x968371,0,0,19);cyl(-.18,.18,11,11,0x989b56)
-for(let i=0;i<140;i++){
- const a=random()*6.28,l=10+random()*4,y=-.09-(l-10)*.87
- add(new T.DodecahedronGeometry(1).scale(1+random()*1.5,.6+random(),1+random()).rotateZ(random()*.32),[0xb59e80,0xd3bc98,0x968879,0xa69b83,0xc4b399][i%5],l*Math.sin(a),y-.84,l*Math.cos(a),a)
+const stops=[
+ [0,35,'灯台（とうだい）','Lighthouse','ここは イギリスの ドーセット。1906年から、この 灯台の 光が 海を てらしているよ。','光は だれの ためかな？',['海を はしる 船','空を とぶ 鳥'],0,'船に あぶない ところを おしえるよ。'],
+ [12,5,'赤い おび','Red stripe','白い 灯台に、ぐるっと 赤い おびが あるね。昼でも 海から 見つけやすいよ。','赤は 英語で なんという？',['Blue','Red'],1,'Red は 赤。White は 白だよ。'],
+ [-12,-4,'光の あいず','Light','夜、ここの 灯台は 20びょうごとに 4かい 光るよ。船の 人は 光りかたで どの 灯台か わかるんだ。','20びょうに なんかい 光る？',['4かい','2かい'],0,'4かいだね。英語では Four！']
+]
+const grass=0x92c952,sand=0xecd399
+add(new T.CylinderGeometry(1,1.04,5,88).scale(25,1,47),grass,0,-2.5,20)
+box(0,.024,39,5,.04,52,sand)
+add(new T.RingGeometry(10.5,15.5,80).rotateX(-Math.PI/2),sand,0,.064,0)
+box(0,.023,8,3,.014,8,sand)
+for(let i=0;i<96;i++){
+ const a=i*Math.PI/48,x=22*Math.sin(a),z=43*Math.cos(a)+20
+ box(x,.56,z,.19,1.12,.19,0x916240,a)
+ const b=a+Math.PI/48,dx=22*Math.sin(b)-x,dz=43*Math.cos(b)+20-z
+ for(const y of [.43,.92])box(x+dx/2,y,z+dz/2,Math.hypot(dx,dz)+.06,.12,.12,0xca935d,-Math.atan2(dz,dx))
+ add(new T.DodecahedronGeometry(1).scale(3.4,2.4,3.3),[0xc5aa88,0xac9881,0xe0c89c][i%3],x*1.2,-2.6,(z-20)*1.14+20,a)
 }
-for(let i=0;i<220;i++){
- let a=random()*6.28,l=5.4+random()*5.4
- cyl(0,.12+random()*.45,.12,0,i%2?0x737b37:0xbab459,l*Math.sin(a),l*Math.cos(a),4)
+for(let i=0;i<2000;i++){
+ const x=random()*46-23,z=random()*88-24,d=Math.hypot(x,z)
+ if((x/23)**2+((z-20)/44)**2>1||d<5)continue
+ if((d>10.5&&d<15.5)||(Math.abs(x)<2.5&&z>0)){
+ box(x,.08,z,.05+random()*.28,.01,.08,i%2?0xdcbf86:0xf7e4b5,random()*3);continue
+ }
+ const h=.11+random()*.38
+ cyl(0,h,.09,0,i%2?0x669f40:0xb7df55,x,z,4)
+ if(i%4===0)add(new T.IcosahedronGeometry(.095),i%8?0xffcd34:white,x,h,z)
+ if(i%17===0)add(new T.DodecahedronGeometry(.25+random()*.65).scale(1,.66,1),i%2?0x5ca44a:0x6dab42,x,.07,z)
 }
-for(let i=0;i<100;i++){
- let a=random()*6.28,l=13+random()*3.6
- box(l*Math.sin(a),-3.62,l*Math.cos(a),.4+random()*1.4,.02,.09,0xdbffff,a)
+scene.fog=new T.FogExp2(0xc9efff,.006)
+scene.add(new T.Mesh(new T.SphereGeometry(430,32,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying float h;void main(){h=position.y/430.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){gl_FragColor=vec4(mix(vec3(.91,.98,1.),vec3(.18,.64,.96),smoothstep(-.05,.66,h)),1.);}' })))
+box(0,-3.9,0,700,.3,700,0x138fbc)
+for(let i=0;i<550;i++)box(random()*240-120,-3.74,random()*240-120,random()*4,.02,.24,0x8ee5ed)
+for(let i=0;i<26;i++){
+ let x=Math.sin(i*2.4)*108,z=Math.cos(i*2.4)*108,h=9+random()*54
+ for(let j=-3;j<=3;j++)add(new T.DodecahedronGeometry(1).scale(7,3+random()*6,6),0xffffff,x+j*4,h-Math.abs(j)*1.5,z)
+}
+for(let i=0;i<9;i++){
+ const x=Math.sin(i*2.4)*80,z=Math.cos(i*2.4)*80
+ cyl(-4,1,1,2.5,dark,x,z,6);cyl(-3,10,.1,.1,dark,x,z,6)
+ for(const k of [-1,1])add(new T.ConeGeometry(2,8,3).scale(1,1,.2),k===1?white:red,x+k*1.4,1,z,i)
 }
 const model=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true,roughness:.85}))
 parts.forEach(g=>g.dispose());parts.length=0;scene.add(model)
-scene.add(new T.HemisphereLight(0xfffaff,0xc1cbd7,1.72))
-const sun=new T.DirectionalLight(0xffefd7,2.25);sun.position.set(-30,52,28);scene.add(sun)
+scene.add(new T.HemisphereLight(0xfffaff,0xc1cbd7,1.65))
+const sun=new T.DirectionalLight(0xffefd7,2.1);sun.position.set(-45,67,45);scene.add(sun)
 sun.castShadow=model.castShadow=model.receiveShadow=r.shadowMap.enabled=true
-r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.055
-Object.assign(sun.shadow.camera,{left:-32,right:32,top:39,bottom:-32})
-const stops=[
- ['The lantern','How could sailors recognise this lighthouse in the dark? Its signal is a group of four white flashes every 20 seconds. Count how many groups you would see in one minute.',36.5,2.4],
- ['The red band','Look at the broad stripe around the tower. It helps sailors recognise the lighthouse in daylight. Rotate the model. Can you find a direction where the stripe disappears?',17.7,4],
- ['The rocky coast','Tidal currents meet near the Shambles sandbank, creating the rough waters of the Portland Race. Why might a ship need a warning even when the sea looks calm from shore?',0,8]]
-let current=-1
-const pins=stops.map(([title],i)=>{let b=document.createElement('button');b.className='pin';b.textContent=i+1;b.title=title;b.setAttribute('aria-label',title);b.onclick=()=>show(i);$('section').append(b);return b})
-function draw(){
- r.render(scene,cam)
- const v=new T.Vector3().setFromMatrixColumn(cam.matrixWorld,0)
- pins.forEach((b,i)=>{
- const p=v.clone().multiplyScalar(stops[i][3]+2.6).add(new T.Vector3(0,stops[i][2],0)).project(cam)
- b.style.left=(1+p.x)*50+'%';b.style.top=(1-p.y)*50+'%';b.hidden=false;b.style.display=Math.abs(p.x)>.91||Math.abs(p.y)>.93?'none':'flex'
+r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.045
+Object.assign(sun.shadow.camera,{left:-60,right:60,top:45,bottom:-55})
+const shape=new T.Shape()
+for(let i=0;i<10;i++){
+ const a=i*Math.PI/5,l=i%2?.54:1.1
+ shape[i?'lineTo':'moveTo'](Math.sin(a)*l,Math.cos(a)*l)
+}
+shape.closePath()
+const stars=stops.map(([x,z])=>{
+ const group=new T.Group()
+ const star=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:.18,bevelSize:.07,bevelThickness:.08,bevelSegments:1}),new T.MeshStandardMaterial({color:0xffc20d,emissive:0xb75b00}))
+ star.position.y=2;group.add(star)
+ const halo=new T.Mesh(new T.RingGeometry(1.8,2,48),new T.MeshBasicMaterial({color:0xfff186}))
+ halo.rotation.x=-Math.PI/2;halo.position.y=.09;group.add(halo);scene.add(group);group.position.set(x,0,z);return group
+})
+const dlg=$('dialog'),keys=new Set(),done=new Set(),map=$('#map').getContext('2d')
+let x=0,z=56,yaw=0,pitch=.245,drag=null,dirty=true,waiting=-1,finished=false
+function release(){keys.clear();drag=null;document.querySelectorAll('.down').forEach(b=>b.classList.remove('down'))}
+function modal(html,...actions){
+ release();dlg.innerHTML=html;dlg.querySelectorAll('button').forEach((b,i)=>b.onclick=actions[i])
+ if(!dlg.open)dlg.showModal()
+ dlg.querySelector('button').focus()
+}
+function resume(){dlg.close();dirty=true}
+function reset(){x=0;z=56;yaw=0;pitch=.245;done.clear();waiting=-1;finished=false;stars.forEach(s=>s.visible=true);resume()}
+$('#help').onclick=()=>modal('<small>UK EXPLORERS · DORSET</small><h2>星を ３つ あつめよう！</h2><p>↑ ↓ で あるく。← → で むきを かえる。<br>ドラッグで まわりを 見よう。<br>星に ちかづくと クイズが はじまるよ。</p><p>WASD で いどう ・ Q / E で 上下を 見る</p><p>灯台の 高さは 41 m。形は 写真を もとに したよ。まわりは ゲーム用に つくったよ。</p><p><a href="https://www.trinityhouse.co.uk/lighthouses-and-lightvessels/portland-bill-lighthouse" target="_blank">Trinity House</a> · <a href="https://www.portlandbilllighthouse.co.uk/about/" target="_blank">Visitor Centre</a></p><button>もどる</button><button>スタートに もどる</button>',resume,()=>{x=0;z=56;yaw=0;pitch=.245;resume()})
+function quiz(i){
+ waiting=i
+ const [,,jp,en,fact,q,opts,right,why]=stops[i]
+ const check=k=>()=>{
+ if(k!==right){$('#feedback').textContent='' + ['海を はしる のりものだよ。','Blue は 青だよ。','いち、に、さん、し！'][i] + ' もう一度！';return}
+ done.add(i);stars[i].visible=false;dirty=true
+ modal('<div id="stars">★</div><h2>せいかい！</h2><small>'+en+'</small><p>'+why+'</p><button>'+(done.size===3?'ゴール！':'つぎの 星へ')+'</button>',done.size===3?victory:resume)
+ }
+ modal('<small>'+en+'</small><h2>'+jp+'</h2><p>'+fact+'</p><h3>'+q+'</h3><button>'+opts[0]+'</button><button>'+opts[1]+'</button><div id="feedback" role="status"></div>',check(0),check(1))
+}
+function victory(){
+ finished=true
+ modal('<div id="stars">★★★</div><small>PORTLAND BILL · ENGLAND</small><h2>たんけん 大せいこう！</h2><p>きみは 灯台はかせ！<br>おぼえた 英語を 言ってみよう。</p><p>Lighthouse　灯台<br>Red stripe　赤い おび<br>Light　光</p><button>もっと あるく</button><button>もう一度</button>',resume,reset)
+}
+dlg.oncancel=e=>{e.preventDefault();if(done.size===3&&!finished)victory();else resume()}
+window.onblur=release
+const aliases={arrowup:'w',arrowdown:'s',arrowleft:'left',arrowright:'right'}
+const code=e=>aliases[e.key.toLowerCase()]||e.key.toLowerCase()
+window.onkeydown=e=>{if(!dlg.open&&['w','a','s','d','q','e','left','right'].includes(code(e))){e.preventDefault();keys.add(code(e))}}
+window.onkeyup=e=>keys.delete(code(e))
+document.querySelectorAll('[data-k]').forEach(b=>{
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.k);b.classList.add('down')}
+ b.onlostpointercapture=()=>{keys.delete(b.dataset.k);b.classList.remove('down')}
+})
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e}
+canvas.onlostpointercapture=()=>drag=null
+canvas.onpointermove=e=>{
+ if(drag&&drag.pointerId===e.pointerId){yaw-=(e.clientX-drag.clientX)*.005;pitch+=(e.clientY-drag.clientY)*.005;drag=e;dirty=true}
+}
+function circle(a,b,l,c){
+ map.fillStyle=c;map.beginPath();map.arc(a,b,l,0,7);map.fill()
+}
+function hud(){
+ map.fillStyle='#60c4e2';map.fillRect(0,0,280,280)
+ map.save();map.translate(140,140);map.scale(2.8,2.8);map.translate(0,-20)
+ map.fillStyle='#acd87a';map.beginPath();map.ellipse(0,20,25,47,0,0,7);map.fill()
+ map.fillStyle='#ffe5ab';map.fillRect(-2.5,13,5,52);circle(0,0,15.5,'#ffe5ab');circle(0,0,10.5,'#acd87a');circle(0,0,5,'#d93c3c');circle(0,0,3,'white')
+ let goal=-1,dist=Infinity
+ stops.forEach(([a,b],i)=>{
+ if(done.has(i))return
+ const d=Math.hypot(a-x,b-z)
+ if(d<dist){dist=d;goal=i}
+ map.font='bold 12px Arial';map.lineWidth=1.25;map.strokeStyle='#9d5900';map.fillStyle='#ffde22';map.strokeText('★',a-5,b+4);map.fillText('★',a-5,b+4)
  })
+ map.translate(x,z);map.rotate(yaw);map.beginPath();map.moveTo(0,-5);map.lineTo(3.6,4);map.lineTo(0,2.5);map.lineTo(-3.6,4);map.closePath();map.strokeStyle='white';map.lineWidth=1.4;map.stroke();map.fillStyle='#073965';map.fill();map.restore()
+ $('#score').textContent='★'.repeat(done.size)+'☆'.repeat(3-done.size)
+ if(goal>=0){
+ let [a,b]=stops[goal]
+ // Follow a tangent around the tower when it blocks the direct route.
+ const dx=a-x,dz=b-z,k=T.MathUtils.clamp(-(x*dx+z*dz)/(dist*dist||1),0,1)
+ const detour=Math.hypot(x+k*dx,z+k*dz)<5.95
+ if(detour){
+   const side=x*b-z*a>=0?1:-1,angle=Math.atan2(z,x)+side*.64
+   a=10*Math.cos(angle);b=10*Math.sin(angle)
+ }
+ $('#arrow').innerHTML='<span style="transform:rotate('+(Math.atan2(a-x,z-b)-yaw)+'rad)">↑</span> '+(detour?'まわり道':'星まで '+Math.ceil(dist)+' m')
+ if(dist<3.2&&waiting!==goal&&!dlg.open)quiz(goal)
+ if(dist>3.5)waiting=-1
+ }else $('#arrow').textContent='たんけん クリア！'
+ $('#hint').innerHTML=(goal<0?'じゆうに あるこう！':waiting===goal?'少し はなれて もう一度！':'★ 星を '+(3-done.size)+'つ あつめよう！')+'<small>↑ ↓ あるく　 ← → むきを かえる　 ドラッグで 見る</small>'
 }
-function show(i){
- current=i
- $('article').innerHTML=i<0?'<small>Dorset &nbsp; / &nbsp; England</small><h1>Portland Bill<br>Lighthouse</h1><p>Explore the red and white tower that guides ships past the southern tip of the Isle of Portland.</p><div class="row"><div><b>1906</b><small>First lit</small></div><div><b>41 m</b><small>Height</small></div></div>':'<small>Field stop &nbsp; 0'+(i+1)+' / 03</small><h2>'+stops[i][0]+'</h2><p>'+stops[i][1]+'</p>'
- $('article').innerHTML+='<button id="go">'+(i<0?'Explore 3 stops':i===2?'Finish tour':'Next stop')+' <span>→</span></button>'+(i>=0?'<button id="back">Overview</button>':'')
- $('#go').onclick=()=>show(i===2?-1:i+1);if(i>=0)$('#back').onclick=()=>show(-1)
- pins.forEach((b,j)=>b.classList.toggle('active',i===j))
- orbit.target.set(0,i<0?17:stops[i][2],0);cam.position.copy(orbit.target).add(new T.Vector3(42,i===0?12:38,100));cam.zoom=[3.4,2.1,1.4][i]||1;resize()
+function walk(a,b){
+ if((a/21.3)**2+((b-20)/42.2)**2<1&&Math.hypot(a,b)>5.55){x=a;z=b}
 }
-function resize(){
- let w=canvas.clientWidth,h=canvas.clientHeight,s=Math.max(27,23*h/w)
- r.setSize(w,h,false);Object.assign(cam,{top:s,bottom:-s,left:-s*w/h,right:s*w/h});cam.updateProjectionMatrix();orbit.update();draw()
+let last=0
+function tick(t){
+ requestAnimationFrame(tick)
+ const dt=Math.min(.06,(t-last)/1000)
+ if(dt<.031)return
+ last=t
+ if(dlg.open||(!keys.size&&!dirty))return
+ const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
+ yaw+=axis('right','left')*dt*1.8;pitch=T.MathUtils.clamp(pitch+axis('q','e')*dt*1.3,-1.18,1.48)
+ const f=axis('w','s'),s=axis('d','a'),step=dt*6/Math.max(1,Math.hypot(f,s))
+ walk(x+step*(f*Math.sin(yaw)+s*Math.cos(yaw)),z)
+ walk(x,z+step*(s*Math.sin(yaw)-f*Math.cos(yaw)))
+ cam.position.set(x,1.55,z);cam.rotation.set(pitch,-yaw,0,'YXZ')
+ stars.forEach(g=>g.rotation.y=Math.atan2(x-g.position.x,z-g.position.z))
+ dirty=false;hud();r.render(scene,cam)
 }
-function zoom(k){cam.zoom=T.MathUtils.clamp(cam.zoom*k,.75,5);cam.updateProjectionMatrix();draw()}
-for(const [name,path,fn] of [['Zoom in','M4 12h16M12 4v16',()=>zoom(1.24)],['Zoom out','M4 12h16',()=>zoom(1/1.24)],['Reset view','M4 10a8 8 0 1 1 1 7M4 4v6h6',()=>show(current)]]){
- const b=document.createElement('button');b.title=name;b.setAttribute('aria-label',name);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="'+path+'"/></svg>';b.onclick=fn;$('nav').append(b)
+window.onresize=()=>{
+ const w=innerWidth,h=innerHeight
+ r.setPixelRatio(Math.min(1.4,devicePixelRatio,Math.sqrt(1050000/(w*h))))
+ r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true
 }
-canvas.onkeydown=e=>{
- if(e.key.startsWith('Arrow')){e.preventDefault();cam.position.sub(orbit.target).applyAxisAngle(new T.Vector3(0,1,0),e.key==='ArrowLeft'?-.18:e.key==='ArrowRight'?.18:0);cam.position.y+=e.key==='ArrowUp'?10:e.key==='ArrowDown'?-10:0;cam.position.add(orbit.target);orbit.update()}
- if(e.key==='Home')show(-1);if('+-='.includes(e.key))zoom(e.key==='-'?.8:1.25)
-}
-orbit.addEventListener('change',draw);window.onresize=resize;show(-1)
+window.onresize();requestAnimationFrame(tick)
+
